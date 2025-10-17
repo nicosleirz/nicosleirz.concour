@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<nicosleirz>Tombola Nicoleirz</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+body {
+  margin:0;
+  font-family: 'Roboto', sans-serif;
+  background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?fit=crop&w=1950&q=80') no-repeat center center fixed;
+  background-size: cover;
+  color:#fff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+
+.container {
+  background: rgba(0,0,0,0.7);
+  padding:30px;
+  border-radius:15px;
+  width:400px;
+  text-align:center;
+}
+
+h1 {
+  margin-bottom:20px;
+  color:#ffb6c1;
+  text-shadow:0 0 10px #ffb6c1;
+}
+
+input, select, button {
+  width:100%;
+  padding:10px;
+  margin:10px 0;
+  border-radius:5px;
+  border:none;
+  outline:none;
+  font-size:16px;
+}
+
+button {
+  background:#ff69b4;
+  color:#fff;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{background:#ff1493;}
+
+.payment-info {font-size:14px; color:#ffb6c1;}
+canvas {margin-top:20px; border:5px solid #ff69b4; border-radius:50%; background:#fff0f5;}
+</style>
+</head>
+<body>
+
+<div class="container" id="formContainer">
+<h1>Inscription Tombola</h1>
+<form id="form">
+  <input type="text" id="name" placeholder="Prénom" required>
+  <input type="email" id="email" placeholder="Adresse email" required>
+
+  <select id="paymentMethod" required>
+    <option value="">--Choisir le paiement--</option>
+    <option value="stripe">Stripe</option>
+    <option value="virement">Virement bancaire</option>
+  </select>
+
+  <input type="number" id="amount" min="1" value="1" placeholder="Nombre de participations (2€ chacune)">
+  <div class="payment-info" id="paymentInfo"></div>
+  <button type="submit">Valider</button>
+</form>
+</div>
+
+<div class="container" id="confirmationContainer" style="display:none;">
+<h1>Paiement confirmé !</h1>
+<p>Merci pour votre participation !</p>
+<canvas id="wheel" width="300" height="300"></canvas>
+<button id="spinBtn">Tourner la roue</button>
+</div>
+
+<script>
+const form=document.getElementById('form');
+const paymentMethod=document.getElementById('paymentMethod');
+const paymentInfo=document.getElementById('paymentInfo');
+const formContainer=document.getElementById('formContainer');
+const confirmationContainer=document.getElementById('confirmationContainer');
+
+let participants=JSON.parse(localStorage.getItem('participants'))||[];
+
+// Affichage info paiement
+paymentMethod.addEventListener('change',()=>{
+  if(paymentMethod.value==='virement'){
+    paymentInfo.innerHTML='IBAN : LU0030452346690000 <br>Après le paiement, cliquez sur Valider.';
+  } else if(paymentMethod.value==='stripe'){
+    paymentInfo.innerHTML='Vous serez redirigé vers Stripe pour payer.';
+  } else {paymentInfo.innerHTML='';}
+});
+
+// Soumission formulaire
+form.addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const name=document.getElementById('name').value;
+  const email=document.getElementById('email').value;
+  const method=paymentMethod.value;
+  const amount=parseInt(document.getElementById('amount').value);
+
+  for(let i=0;i<amount;i++){
+    participants.push({name:name,email:email});
+  }
+  localStorage.setItem('participants',JSON.stringify(participants));
+
+  // Email simulé
+  console.log(`Email envoyé à ${email}: Merci pour votre participation !`);
+  alert(`Email de confirmation envoyé à ${email}`);
+
+  // Redirection vers paiement
+  if(method==='stripe'){
+    window.location.href='https://buy.stripe.com/7sYaEQcY3fMs8Mb4pV2kw04';
+  } else if(method==='virement'){
+    alert('Confirmez votre virement en cliquant OK');
+  }
+
+  // Affichage roue
+  formContainer.style.display='none';
+  confirmationContainer.style.display='block';
+  drawWheel();
+});
+
+// ---- WHEEL ----
+const canvas=document.getElementById('wheel');
+const ctx=canvas.getContext('2d');
+let startAngle=0;
+
+function drawWheel(){
+  const N=participants.length;
+  if(N===0) return;
+  const angleStep=(2*Math.PI)/N;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  for(let i=0;i<N;i++){
+    ctx.beginPath();
+    ctx.moveTo(150,150);
+    ctx.arc(150,150,150,startAngle+i*angleStep,startAngle+(i+1)*angleStep);
+    ctx.fillStyle=i%2===0?'#ff69b4':'#ffb6c1';
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(150,150);
+    ctx.rotate(startAngle+i*angleStep+angleStep/2);
+    ctx.fillStyle='#000';
+    ctx.textAlign='right';
+    ctx.font='bold 12px Arial';
+    ctx.fillText(participants[i].name,140,0);
+    ctx.restore();
+  }
+}
+
+// Animation roue
+document.getElementById('spinBtn').addEventListener('click',()=>{
+  let spins=0;
+  const totalSpins=60+Math.floor(Math.random()*20);
+  const spinInterval=setInterval(()=>{
+    startAngle+=0.3;
+    drawWheel();
+    spins++;
+    if(spins>totalSpins) clearInterval(spinInterval);
+  },20);
+
+  setTimeout(()=>{
+    const winnerIndex=Math.floor(Math.random()*participants.length);
+    alert("🎉 Le gagnant est : "+participants[winnerIndex].name+" 🎉");
+  },totalSpins*20);
+});
+</script>
+
+</body>
+</html>
+
+
+
